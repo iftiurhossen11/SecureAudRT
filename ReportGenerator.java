@@ -2,15 +2,28 @@ import java.io.FileWriter;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.Locale;
 
 public class ReportGenerator {
 
     public static void displayLogs() {
         String sql = "SELECT * FROM audit_logs ORDER BY timestamp DESC";
-        try (Connection conn = DatabaseHelper.getConnection(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
+        Connection conn = DatabaseHelper.getConnection();
+        if (conn == null) {
+            System.out.println(Colors.RED + "[-] Ledger unavailable: database connection failed." + Colors.RESET);
+            return;
+        }
+        try (Connection database = conn;
+             Statement stmt = database.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
             System.out.println("\n" + Colors.BOLD + "================= SECUREAUDRT ENHANCED DB LEDGER =================" + Colors.RESET);
             while (rs.next()) {
-                String risk = rs.getString("risk_level").toUpperCase();
+                String risk = rs.getString("risk_level");
+                if (risk == null) {
+                    risk = "UNKNOWN";
+                } else {
+                    risk = risk.toUpperCase(Locale.ROOT);
+                }
                 String color = Colors.GREEN;
                 if (risk.equals("HIGH")) color = Colors.RED + Colors.BOLD;
                 else if (risk.equals("MEDIUM")) color = Colors.YELLOW;
@@ -27,7 +40,15 @@ public class ReportGenerator {
     public static void generateHTMLDashboard() {
         String filename = "dashboard_report.html";
         String sql = "SELECT * FROM audit_logs";
-        try (Connection conn = DatabaseHelper.getConnection(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(sql); FileWriter fw = new FileWriter(filename)) {
+        Connection conn = DatabaseHelper.getConnection();
+        if (conn == null) {
+            System.out.println(Colors.RED + "[-] Report unavailable: database connection failed." + Colors.RESET);
+            return;
+        }
+        try (Connection database = conn;
+             Statement stmt = database.createStatement();
+             ResultSet rs = stmt.executeQuery(sql);
+             FileWriter fw = new FileWriter(filename)) {
 
             fw.write("<!DOCTYPE html><html><head>");
             fw.write("<meta charset='UTF-8'><title>SecureAudRT v5.0 Dashboard</title>");
@@ -47,14 +68,32 @@ public class ReportGenerator {
             fw.write("<table><tr><th>Timestamp</th><th>Audited Module</th><th>Target Host</th><th>Risk Metrics</th></tr>");
 
             while (rs.next()) {
+                String risk = rs.getString("risk_level");
+                if (risk == null) {
+                    risk = "UNKNOWN";
+                }
+                risk = risk.toUpperCase(Locale.ROOT);
+                String riskClass = risk.equals("HIGH") || risk.equals("MEDIUM") || risk.equals("LOW")
+                        ? risk : "UNKNOWN";
                 fw.write(String.format("<tr><td>%s</td><td>%s</td><td>%s</td><td><span class='%s'>%s</span></td></tr>",
-                        rs.getString("timestamp"), rs.getString("module"),
-                        rs.getString("target"), rs.getString("risk_level"), rs.getString("risk_level")));
+                        escapeHtml(rs.getString("timestamp")), escapeHtml(rs.getString("module")),
+                        escapeHtml(rs.getString("target")), riskClass, escapeHtml(risk)));
             }
             fw.write("</table></div></body></html>");
             System.out.println(Colors.GREEN + "[+] Executive HTML Report written to local storage: " + filename + Colors.RESET);
         } catch (Exception e) {
             System.out.println(Colors.RED + "[-] Report Writing Error: " + e.getMessage() + Colors.RESET);
         }
+    }
+
+    private static String escapeHtml(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
     }
 }

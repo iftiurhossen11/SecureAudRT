@@ -13,14 +13,23 @@ public class ComplianceChecker {
             try (Scanner fileScanner = new Scanner(loginDefs)) {
                 while (fileScanner.hasNextLine()) {
                     String line = fileScanner.nextLine();
-                    if (line.contains("PASS_MAX_DAYS") && !line.startsWith("#")) {
-                        String[] parts = line.trim().split("\\s+");
-                        if (parts.length > 1 && Integer.parseInt(parts[1]) <= 90) {
-                            passMaxDays = true;
+                    String trimmedLine = line.trim();
+                    if (trimmedLine.startsWith("PASS_MAX_DAYS")) {
+                        String[] parts = trimmedLine.split("\\s+");
+                        if (parts.length > 1) {
+                            try {
+                                if (Integer.parseInt(parts[1]) <= 90) {
+                                    passMaxDays = true;
+                                }
+                            } catch (NumberFormatException ignored) {
+                                // Ignore malformed settings and report them as non-compliant.
+                            }
                         }
                     }
                 }
-            } catch (Exception e) {}
+            } catch (Exception e) {
+                System.out.println(Colors.RED + "[-] Compliance audit failed: " + e.getMessage() + Colors.RESET);
+            }
         }
 
         System.out.println(Colors.CYAN + "\n┌────────────────────────────────────────────────────────────┐");

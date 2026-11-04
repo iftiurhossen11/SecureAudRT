@@ -2,6 +2,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.Locale;
 
 public class DatabaseHelper {
     private static final String DB_URL = "jdbc:sqlite:secure_audrt.db";
@@ -25,10 +26,12 @@ public class DatabaseHelper {
                      "target TEXT, " +
                      "risk_level TEXT, " +
                      "details TEXT);";
-        try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
-            if (conn != null) {
+        Connection conn = getConnection();
+        if (conn == null) {
+            return;
+        }
+        try (Connection database = conn; Statement stmt = database.createStatement()) {
                 stmt.execute(sql);
-            }
         } catch (Exception e) {
             System.out.println(Colors.RED + "[-] DB Initialization Error: " + e.getMessage() + Colors.RESET);
         }
@@ -37,13 +40,23 @@ public class DatabaseHelper {
     public static String getLiveStatsSummary() {
         int total = 0, high = 0, med = 0, low = 0;
         String sql = "SELECT risk_level FROM audit_logs";
-        try (Connection conn = getConnection(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
+        Connection conn = getConnection();
+        if (conn == null) {
+            return "[ Counter Offline ]";
+        }
+        try (Connection database = conn;
+             Statement stmt = database.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
             while (rs.next()) {
                 total++;
-                String lvl = rs.getString("risk_level").toUpperCase();
+                String lvl = rs.getString("risk_level");
+                if (lvl == null) {
+                    continue;
+                }
+                lvl = lvl.toUpperCase(Locale.ROOT);
                 if (lvl.equals("HIGH")) high++;
                 else if (lvl.equals("MEDIUM")) med++;
-                else low++;
+                else if (lvl.equals("LOW")) low++;
             }
         } catch (Exception e) {
             return "[ Counter Offline ]";

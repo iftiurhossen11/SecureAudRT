@@ -44,22 +44,34 @@ public class SecureAudRT {
                     System.out.println(Colors.YELLOW + "\n[ISO 27001 Controls] Target scanning checks against open entryways." + Colors.RESET);
                     System.out.print("Target IP/Host to scan: ");
                     String nTarget = sc.nextLine();
-                    ScannerEngine.runInteractiveProcess("nmap -F " + nTarget, "Nmap Scan", nTarget, "MEDIUM");
+                    if (!isValidTarget(nTarget)) {
+                        System.out.println(Colors.RED + "[!] Invalid target. Use a hostname, IPv4 address, or IPv6 address." + Colors.RESET);
+                        break;
+                    }
+                    ScannerEngine.runInteractiveProcess("Nmap Scan", nTarget, "MEDIUM", "nmap", "-F", nTarget);
                     break;
                 case "2":
                     System.out.println(Colors.YELLOW + "\n[Interactive Security Audit] Initiating full system-wide compliance sweep..." + Colors.RESET);
-                    ScannerEngine.runInteractiveProcess("lynis audit system --quick", "Lynis Audit", "Localhost Core OS", "LOW");
+                    ScannerEngine.runInteractiveProcess("Lynis Audit", "Localhost Core OS", "LOW", "lynis", "audit", "system", "--quick");
                     break;
                 case "3":
                     System.out.println(Colors.YELLOW + "\n[OWASP Web Audit] Scanning the web app targeting dangerous endpoints..." + Colors.RESET);
                     System.out.print("Target Web Domain/IP: ");
                     String webTarget = sc.nextLine();
-                    ScannerEngine.runInteractiveProcess("nikto -h " + webTarget, "Nikto Web Scan", webTarget, "HIGH");
+                    if (!isValidTarget(webTarget)) {
+                        System.out.println(Colors.RED + "[!] Invalid target. Use a hostname, IPv4 address, or IPv6 address." + Colors.RESET);
+                        break;
+                    }
+                    ScannerEngine.runInteractiveProcess("Nikto Web Scan", webTarget, "HIGH", "nikto", "-h", webTarget);
                     break;
                 case "4":
                     System.out.print("Network Sniffing Interface (e.g., eth0, lo): ");
                     String iface = sc.nextLine();
-                    ScannerEngine.runInteractiveProcess("sudo tcpdump -c 5 -i " + iface, "Traffic Monitor", iface, "LOW");
+                    if (!iface.matches("[A-Za-z0-9_.:-]+")) {
+                        System.out.println(Colors.RED + "[!] Invalid interface name." + Colors.RESET);
+                        break;
+                    }
+                    ScannerEngine.runInteractiveProcess("Traffic Monitor", iface, "LOW", "sudo", "tcpdump", "-c", "5", "-i", iface);
                     break;
                 case "5":
                     RiskAssessmentEngine.executeRiskAssessment();
@@ -79,6 +91,7 @@ public class SecureAudRT {
                 case "0":
                     System.out.println(Colors.GREEN + "[+] Engine stopped successfully." + Colors.RESET);
                     System.exit(0);
+                    break;
                 default:
                     System.out.println(Colors.RED + "[!] Vector Error: Invalid Input Option." + Colors.RESET);
             }
@@ -86,5 +99,9 @@ public class SecureAudRT {
             System.out.println("\nPress [ENTER] to return back to main control dashboard...");
             sc.nextLine();
         }
+    }
+
+    private static boolean isValidTarget(String target) {
+        return target != null && target.matches("[A-Za-z0-9][A-Za-z0-9._:-]*");
     }
 }

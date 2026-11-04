@@ -1,6 +1,7 @@
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.Locale;
 
 public class RiskAssessmentEngine {
 
@@ -10,12 +11,23 @@ public class RiskAssessmentEngine {
         String sql = "SELECT risk_level FROM audit_logs";
         int lowCount = 0, medCount = 0, highCount = 0;
 
-        try (Connection conn = DatabaseHelper.getConnection(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
+        Connection conn = DatabaseHelper.getConnection();
+        if (conn == null) {
+            System.out.println(Colors.RED + "[-] Assessment unavailable: database connection failed." + Colors.RESET);
+            return;
+        }
+        try (Connection database = conn;
+             Statement stmt = database.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
             while (rs.next()) {
-                String lvl = rs.getString("risk_level").toUpperCase();
+                String lvl = rs.getString("risk_level");
+                if (lvl == null) {
+                    continue;
+                }
+                lvl = lvl.toUpperCase(Locale.ROOT);
                 if (lvl.equals("HIGH")) highCount++;
                 else if (lvl.equals("MEDIUM")) medCount++;
-                else lowCount++;
+                else if (lvl.equals("LOW")) lowCount++;
             }
 
             String targetLikelihood = "LOW";
