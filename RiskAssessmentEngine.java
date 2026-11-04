@@ -1,5 +1,6 @@
 import java.sql.Connection;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Locale;
 
@@ -55,7 +56,7 @@ public class RiskAssessmentEngine {
             System.out.println("\n" + Colors.BOLD + "[📊 Risk Analysis Summary]" + Colors.RESET);
             System.out.println(" » Threat Level Status: " + (targetLikelihood.equals("HIGH") ? Colors.RED : targetLikelihood.equals("MED") ? Colors.YELLOW : Colors.GREEN) + targetLikelihood + Colors.RESET);
             System.out.println(" » Target System Impact: " + (targetImpact.equals("HIGH") ? Colors.RED : targetImpact.equals("MED") ? Colors.YELLOW : Colors.GREEN) + targetImpact + Colors.RESET);
-        } catch (Exception e) {
+        } catch (SQLException e) {
             System.out.println(Colors.RED + "[-] Assessment Failed: " + e.getMessage() + Colors.RESET);
         }
     }

@@ -4,7 +4,9 @@ public class SecureAudRT {
 
     public static void renderMenuInterface() {
         System.out.println(Colors.CYAN + "================================================================" + Colors.RESET);
-        System.out.println(Colors.PURPLE + "[SYSTEM BASES] Host: " + System.getProperty("user.name") + " | Target OS: Kali Linux | GRC Database: Connected" + Colors.RESET);
+        String databaseStatus = DatabaseHelper.isDatabaseAvailable() ? "Connected" : "Offline";
+        System.out.println(Colors.PURPLE + "[SYSTEM BASES] Host: " + System.getProperty("user.name")
+                + " | Target OS: Kali Linux | GRC Database: " + databaseStatus + Colors.RESET);
         System.out.println(Colors.CYAN + "================================================================" + Colors.RESET);
 
         System.out.println(Colors.BLUE + "███████╗███████╗ ██████╗██╗   ██╗██████╗ ███████╗ █████╗ ██╗   ██╗██████╗ ██████╗ ████████╗");
@@ -124,6 +126,7 @@ public class SecureAudRT {
     }
 
     private static boolean isValidTarget(String target) {
-        return target != null && target.matches("[A-Za-z0-9][A-Za-z0-9._:-]*");
+        return target != null && target.length() <= 253
+                && target.matches("[A-Za-z0-9][A-Za-z0-9._:-]*");
     }
 }

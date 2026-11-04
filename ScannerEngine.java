@@ -1,7 +1,11 @@
 import java.io.InputStream;
+import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
 public class ScannerEngine {
@@ -11,6 +15,12 @@ public class ScannerEngine {
     public static void runInteractiveProcess(String module, String target, String risk, String... command) {
         if (command.length == 0) {
             System.out.println(Colors.RED + "[-] Process execution failed: no command supplied." + Colors.RESET);
+            return;
+        }
+        if (!isExecutableAvailable(command[0])) {
+            String message = "Required executable not found: " + command[0];
+            System.out.println(Colors.RED + "[-] " + message + Colors.RESET);
+            saveLogToDB(module, target, risk, message);
             return;
         }
         System.out.println(Colors.CYAN + "[*] Launching: " + String.join(" ", command) + Colors.RESET);
@@ -39,7 +49,7 @@ public class ScannerEngine {
             } else {
                 exitCode = process.exitValue();
             }
-            outputReader.join(5000);
+            outputReader.join();
             saveLogToDB(module, target, risk, logBuilder.toString());
             if (exitCode == 0) {
                 System.out.println(Colors.GREEN + "\n[+] Operation Finished Successfully." + Colors.RESET);
@@ -48,8 +58,11 @@ public class ScannerEngine {
             } else {
                 System.out.println(Colors.YELLOW + "\n[!] Operation finished with exit code " + exitCode + "." + Colors.RESET);
             }
-        } catch (Exception e) {
+        } catch (IOException e) {
             System.out.println(Colors.RED + "[-] Process execution failed: " + e.getMessage() + Colors.RESET);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.out.println(Colors.RED + "[-] Process execution interrupted." + Colors.RESET);
         }
     }
 
@@ -62,10 +75,27 @@ public class ScannerEngine {
                 System.out.print(chunk);
                 appendLog(logBuilder, chunk);
             }
-        } catch (Exception e) {
+        } catch (IOException e) {
             appendLog(logBuilder, System.lineSeparator()
                     + "Output capture failed: " + e.getMessage());
         }
+    }
+
+    private static boolean isExecutableAvailable(String executable) {
+        Path candidate = Path.of(executable);
+        if (candidate.isAbsolute()) {
+            return Files.isExecutable(candidate);
+        }
+        String path = System.getenv("PATH");
+        if (path == null || path.isBlank()) {
+            return false;
+        }
+        for (String directory : path.split(java.io.File.pathSeparator)) {
+            if (Files.isExecutable(Path.of(directory, executable))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void appendLog(StringBuffer logBuilder, String text) {
@@ -90,7 +120,7 @@ public class ScannerEngine {
             pstmt.setString(4, safeDetails.length() > 1000 ? safeDetails.substring(0, 1000) : safeDetails);
             pstmt.executeUpdate();
             System.out.println(Colors.GREEN + "[+] Event persistent log entry stored in SQLite DB." + Colors.RESET);
-        } catch (Exception e) {
+        } catch (SQLException e) {
             System.out.println(Colors.RED + "[-] DB Error: " + e.getMessage() + Colors.RESET);
         }
     }

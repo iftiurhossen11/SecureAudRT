@@ -1,9 +1,11 @@
 import java.io.BufferedWriter;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Locale;
 
@@ -35,7 +37,7 @@ public class ReportGenerator {
                         rs.getString("timestamp"), rs.getString("module"),
                         rs.getString("target"), color, risk, Colors.RESET);
             }
-        } catch (Exception e) {
+        } catch (SQLException e) {
             System.out.println(Colors.RED + "[-] Ledger Display Failed: " + e.getMessage() + Colors.RESET);
         }
     }
@@ -85,7 +87,7 @@ public class ReportGenerator {
             }
             fw.write("</table></div></body></html>");
             System.out.println(Colors.GREEN + "[+] Executive HTML Report written to local storage: " + filename + Colors.RESET);
-        } catch (Exception e) {
+        } catch (IOException | SQLException e) {
             System.out.println(Colors.RED + "[-] Report Writing Error: " + e.getMessage() + Colors.RESET);
         }
     }

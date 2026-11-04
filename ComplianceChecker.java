@@ -1,4 +1,5 @@
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -34,7 +35,7 @@ public class ComplianceChecker {
                         }
                     }
                 }
-            } catch (Exception e) {
+            } catch (FileNotFoundException e) {
                 System.out.println(Colors.RED + "[-] Compliance audit failed: " + e.getMessage() + Colors.RESET);
             }
         }

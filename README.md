@@ -53,6 +53,7 @@ Every scan is saved into `secure_audrt.db` (created automatically on first run),
 ## Notes
 
 - Options 1–4 launch real system tools (`nmap`, `lynis`, `nikto`, `tcpdump`), so those must be installed and on your `PATH`.
+- If a required tool is missing, the scan is reported clearly and the failure is recorded instead of crashing the menu.
 - Option 4 (tcpdump) requires `sudo` privileges to capture packets.
 - Scanner arguments are validated and each process is capped at 10 minutes; timed-out processes are terminated and logged.
 - Compliance checks report the actual `/etc/login.defs` password-aging setting and validate `/etc/sudoers` ownership and write permissions.
