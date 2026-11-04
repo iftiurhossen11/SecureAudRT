@@ -47,6 +47,10 @@ public class SecureAudRT {
                 case "1":
                     System.out.println(Colors.YELLOW + "\n[ISO 27001 Controls] Target scanning checks against open entryways." + Colors.RESET);
                     System.out.print("Target IP/Host to scan: ");
+                    if (!sc.hasNextLine()) {
+                        running = false;
+                        break;
+                    }
                     String nTarget = sc.nextLine();
                     if (!isValidTarget(nTarget)) {
                         System.out.println(Colors.RED + "[!] Invalid target. Use a hostname, IPv4 address, or IPv6 address." + Colors.RESET);
@@ -61,6 +65,10 @@ public class SecureAudRT {
                 case "3":
                     System.out.println(Colors.YELLOW + "\n[OWASP Web Audit] Scanning the web app targeting dangerous endpoints..." + Colors.RESET);
                     System.out.print("Target Web Domain/IP: ");
+                    if (!sc.hasNextLine()) {
+                        running = false;
+                        break;
+                    }
                     String webTarget = sc.nextLine();
                     if (!isValidTarget(webTarget)) {
                         System.out.println(Colors.RED + "[!] Invalid target. Use a hostname, IPv4 address, or IPv6 address." + Colors.RESET);
@@ -70,12 +78,16 @@ public class SecureAudRT {
                     break;
                 case "4":
                     System.out.print("Network Sniffing Interface (e.g., eth0, lo): ");
+                    if (!sc.hasNextLine()) {
+                        running = false;
+                        break;
+                    }
                     String iface = sc.nextLine();
                     if (!iface.matches("[A-Za-z0-9_.:-]+")) {
                         System.out.println(Colors.RED + "[!] Invalid interface name." + Colors.RESET);
                         break;
                     }
-                    ScannerEngine.runInteractiveProcess("Traffic Monitor", iface, "LOW", "sudo", "tcpdump", "-c", "5", "-i", iface);
+                    ScannerEngine.runInteractiveProcess("Traffic Monitor", iface, "LOW", "sudo", "-n", "tcpdump", "-c", "5", "-i", iface);
                     break;
                 case "5":
                     RiskAssessmentEngine.executeRiskAssessment();

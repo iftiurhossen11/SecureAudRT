@@ -21,16 +21,15 @@ public class ComplianceChecker {
             try (Scanner fileScanner = new Scanner(loginDefs)) {
                 while (fileScanner.hasNextLine()) {
                     String line = fileScanner.nextLine();
-                    String trimmedLine = line.trim();
-                    if (trimmedLine.startsWith("PASS_MAX_DAYS")) {
-                        String[] parts = trimmedLine.split("\\s+");
-                        if (parts.length > 1) {
+                    String uncommentedLine = line.split("#", 2)[0].trim();
+                    if (!uncommentedLine.isEmpty()) {
+                        String[] parts = uncommentedLine.split("\\s+");
+                        if (parts.length > 1 && parts[0].equals("PASS_MAX_DAYS")) {
                             try {
-                                if (Integer.parseInt(parts[1]) <= 90) {
-                                    passMaxDays = true;
-                                }
+                                int maxDays = Integer.parseInt(parts[1]);
+                                passMaxDays = maxDays >= 0 && maxDays <= 90;
                             } catch (NumberFormatException ignored) {
-                                // Ignore malformed settings and report them as non-compliant.
+                                passMaxDays = false;
                             }
                         }
                     }

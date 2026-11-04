@@ -6,6 +6,7 @@ import java.util.concurrent.TimeUnit;
 
 public class ScannerEngine {
     private static final long PROCESS_TIMEOUT_MINUTES = 10;
+    private static final int MAX_CAPTURED_OUTPUT = 1_000_000;
 
     public static void runInteractiveProcess(String module, String target, String risk, String... command) {
         if (command.length == 0) {
@@ -13,7 +14,7 @@ public class ScannerEngine {
             return;
         }
         System.out.println(Colors.CYAN + "[*] Launching: " + String.join(" ", command) + Colors.RESET);
-        StringBuilder logBuilder = new StringBuilder();
+        StringBuffer logBuilder = new StringBuffer();
         try {
             ProcessBuilder builder = new ProcessBuilder(command);
             builder.redirectErrorStream(true);
@@ -26,15 +27,15 @@ public class ScannerEngine {
             boolean finished = process.waitFor(PROCESS_TIMEOUT_MINUTES, TimeUnit.MINUTES);
             int exitCode;
             if (!finished) {
+                process.toHandle().descendants().forEach(ProcessHandle::destroy);
                 process.destroy();
                 if (!process.waitFor(5, TimeUnit.SECONDS)) {
+                    process.toHandle().descendants().forEach(ProcessHandle::destroyForcibly);
                     process.destroyForcibly();
                 }
                 exitCode = -1;
-                logBuilder.append(System.lineSeparator())
-                        .append("Process timed out after ")
-                        .append(PROCESS_TIMEOUT_MINUTES)
-                        .append(" minutes.");
+                appendLog(logBuilder, System.lineSeparator()
+                        + "Process timed out after " + PROCESS_TIMEOUT_MINUTES + " minutes.");
             } else {
                 exitCode = process.exitValue();
             }
@@ -52,20 +53,27 @@ public class ScannerEngine {
         }
     }
 
-    private static void readOutput(InputStream input, StringBuilder logBuilder) {
+    private static void readOutput(InputStream input, StringBuffer logBuilder) {
         try (InputStream in = input) {
             byte[] buffer = new byte[1024];
             int bytesRead;
             while ((bytesRead = in.read(buffer)) != -1) {
                 String chunk = new String(buffer, 0, bytesRead, StandardCharsets.UTF_8);
                 System.out.print(chunk);
-                logBuilder.append(chunk);
+                appendLog(logBuilder, chunk);
             }
         } catch (Exception e) {
-            logBuilder.append(System.lineSeparator())
-                    .append("Output capture failed: ")
-                    .append(e.getMessage());
+            appendLog(logBuilder, System.lineSeparator()
+                    + "Output capture failed: " + e.getMessage());
         }
+    }
+
+    private static void appendLog(StringBuffer logBuilder, String text) {
+        if (logBuilder.length() >= MAX_CAPTURED_OUTPUT) {
+            return;
+        }
+        int remaining = MAX_CAPTURED_OUTPUT - logBuilder.length();
+        logBuilder.append(text, 0, Math.min(remaining, text.length()));
     }
 
     public static void saveLogToDB(String module, String target, String risk, String details) {

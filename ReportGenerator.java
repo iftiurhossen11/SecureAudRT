@@ -1,4 +1,7 @@
-import java.io.FileWriter;
+import java.io.BufferedWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
@@ -39,7 +42,7 @@ public class ReportGenerator {
 
     public static void generateHTMLDashboard() {
         String filename = "dashboard_report.html";
-        String sql = "SELECT * FROM audit_logs";
+        String sql = "SELECT * FROM audit_logs ORDER BY timestamp DESC, id DESC";
         Connection conn = DatabaseHelper.getConnection();
         if (conn == null) {
             System.out.println(Colors.RED + "[-] Report unavailable: database connection failed." + Colors.RESET);
@@ -48,7 +51,8 @@ public class ReportGenerator {
         try (Connection database = conn;
              Statement stmt = database.createStatement();
              ResultSet rs = stmt.executeQuery(sql);
-             FileWriter fw = new FileWriter(filename)) {
+             BufferedWriter fw = Files.newBufferedWriter(
+                     Path.of(filename), StandardCharsets.UTF_8)) {
 
             fw.write("<!DOCTYPE html><html><head>");
             fw.write("<meta charset='UTF-8'><title>SecureAudRT v5.0 Dashboard</title>");
