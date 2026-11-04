@@ -35,6 +35,10 @@ public class SecureAudRT {
 
     public static void main(String[] args) {
         DatabaseHelper.initializeDatabase();
+        if (!DatabaseHelper.hasAuditLogTable()) {
+            System.out.println(Colors.RED + "[-] Database initialization failed. Exiting." + Colors.RESET);
+            return;
+        }
         Scanner sc = new Scanner(System.in);
 
         boolean running = true;

@@ -12,7 +12,7 @@ import java.util.Locale;
 public class ReportGenerator {
 
     public static void displayLogs() {
-        String sql = "SELECT * FROM audit_logs ORDER BY timestamp DESC";
+        String sql = "SELECT * FROM audit_logs ORDER BY timestamp DESC, id DESC";
         Connection conn = DatabaseHelper.getConnection();
         if (conn == null) {
             System.out.println(Colors.RED + "[-] Ledger unavailable: database connection failed." + Colors.RESET);

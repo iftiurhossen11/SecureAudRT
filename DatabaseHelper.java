@@ -49,6 +49,21 @@ public class DatabaseHelper {
         }
     }
 
+    public static boolean hasAuditLogTable() {
+        String sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'audit_logs'";
+        Connection conn = getConnection();
+        if (conn == null) {
+            return false;
+        }
+        try (Connection database = conn;
+             Statement stmt = database.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            return rs.next();
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+
     public static String getLiveStatsSummary() {
         int total = 0, high = 0, med = 0, low = 0;
         String sql = "SELECT risk_level FROM audit_logs";

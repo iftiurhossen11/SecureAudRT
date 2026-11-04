@@ -25,13 +25,15 @@ public class ScannerEngine {
         }
         System.out.println(Colors.CYAN + "[*] Launching: " + String.join(" ", command) + Colors.RESET);
         StringBuffer logBuilder = new StringBuffer();
+        Process process = null;
+        Thread outputReader = null;
         try {
             ProcessBuilder builder = new ProcessBuilder(command);
             builder.redirectErrorStream(true);
-            Process process = builder.start();
+            process = builder.start();
 
             InputStream in = process.getInputStream();
-            Thread outputReader = new Thread(() -> readOutput(in, logBuilder), "secureaudrt-output-reader");
+            outputReader = new Thread(() -> readOutput(in, logBuilder), "secureaudrt-output-reader");
             outputReader.start();
 
             boolean finished = process.waitFor(PROCESS_TIMEOUT_MINUTES, TimeUnit.MINUTES);
@@ -59,8 +61,13 @@ public class ScannerEngine {
                 System.out.println(Colors.YELLOW + "\n[!] Operation finished with exit code " + exitCode + "." + Colors.RESET);
             }
         } catch (IOException e) {
+            terminateProcess(process);
             System.out.println(Colors.RED + "[-] Process execution failed: " + e.getMessage() + Colors.RESET);
         } catch (InterruptedException e) {
+            terminateProcess(process);
+            if (outputReader != null) {
+                outputReader.interrupt();
+            }
             Thread.currentThread().interrupt();
             System.out.println(Colors.RED + "[-] Process execution interrupted." + Colors.RESET);
         }
@@ -96,6 +103,14 @@ public class ScannerEngine {
             }
         }
         return false;
+    }
+
+    private static void terminateProcess(Process process) {
+        if (process == null || !process.isAlive()) {
+            return;
+        }
+        process.toHandle().descendants().forEach(ProcessHandle::destroyForcibly);
+        process.destroyForcibly();
     }
 
     private static void appendLog(StringBuffer logBuilder, String text) {
