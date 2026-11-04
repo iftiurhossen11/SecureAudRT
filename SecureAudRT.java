@@ -35,8 +35,12 @@ public class SecureAudRT {
         DatabaseHelper.initializeDatabase();
         Scanner sc = new Scanner(System.in);
 
-        while (true) {
+        boolean running = true;
+        while (running && sc.hasNextLine()) {
             renderMenuInterface();
+            if (!sc.hasNextLine()) {
+                break;
+            }
             String rawIn = sc.nextLine();
 
             switch (rawIn) {
@@ -90,15 +94,21 @@ public class SecureAudRT {
                     break;
                 case "0":
                     System.out.println(Colors.GREEN + "[+] Engine stopped successfully." + Colors.RESET);
-                    System.exit(0);
-                    break;
+                    running = false;
+                    continue;
                 default:
                     System.out.println(Colors.RED + "[!] Vector Error: Invalid Input Option." + Colors.RESET);
             }
 
-            System.out.println("\nPress [ENTER] to return back to main control dashboard...");
-            sc.nextLine();
+            if (running) {
+                System.out.println("\nPress [ENTER] to return back to main control dashboard...");
+                if (!sc.hasNextLine()) {
+                    break;
+                }
+                sc.nextLine();
+            }
         }
+        sc.close();
     }
 
     private static boolean isValidTarget(String target) {

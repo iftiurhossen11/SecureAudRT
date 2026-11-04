@@ -1,4 +1,11 @@
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermission;
+import java.util.Set;
 import java.util.Scanner;
 
 public class ComplianceChecker {
@@ -8,6 +15,7 @@ public class ComplianceChecker {
 
         File loginDefs = new File("/etc/login.defs");
         boolean passMaxDays = false;
+        boolean privilegePolicy = hasSecurePrivilegePolicy();
 
         if (loginDefs.exists()) {
             try (Scanner fileScanner = new Scanner(loginDefs)) {
@@ -43,9 +51,29 @@ public class ComplianceChecker {
             System.out.println(Colors.RED + "[ NON-COMPLIANT ]" + Colors.RESET + Colors.CYAN + " │\n");
         }
 
-        System.out.print("│ NIST SP 800-53 (IA-5) - Privilege Esc. Block:    ");
-        System.out.println(Colors.GREEN + "[ COMPLIANT ]" + Colors.RESET + Colors.CYAN + " │");
+        System.out.print("│ NIST SP 800-53 (IA-5) - Privilege Policy File:   ");
+        System.out.println((privilegePolicy ? Colors.GREEN + "[ COMPLIANT ]" : Colors.RED + "[ NON-COMPLIANT ]")
+                + Colors.RESET + Colors.CYAN + " │");
 
         System.out.println("└────────────────────────────────────────────────────────────┘" + Colors.RESET);
+    }
+
+    private static boolean hasSecurePrivilegePolicy() {
+        Path sudoers = Path.of("/etc/sudoers");
+        if (!Files.isRegularFile(sudoers, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        try {
+            PosixFileAttributeView view = Files.getFileAttributeView(
+                    sudoers, PosixFileAttributeView.class, LinkOption.NOFOLLOW_LINKS);
+            if (view == null || !"root".equals(view.readAttributes().owner().getName())) {
+                return false;
+            }
+            Set<PosixFilePermission> permissions = view.readAttributes().permissions();
+            return !permissions.contains(PosixFilePermission.GROUP_WRITE)
+                    && !permissions.contains(PosixFilePermission.OTHERS_WRITE);
+        } catch (IOException | UnsupportedOperationException e) {
+            return false;
+        }
     }
 }

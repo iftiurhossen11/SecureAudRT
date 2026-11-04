@@ -45,9 +45,9 @@ public class RiskAssessmentEngine {
             System.out.println("│     DYNAMIC LIKELIHOOD VS SYSTEMIC IMPACT     │");
             System.out.println("└───────────────────────────────────────────────┘" + Colors.RESET);
 
-            renderRow("HIGH", targetLikelihood.equals("HIGH"), Colors.BG_RED);
-            renderRow("MED ", targetLikelihood.equals("MED"), Colors.BG_YELLOW);
-            renderRow("LOW ", targetLikelihood.equals("LOW"), Colors.BG_GREEN);
+            renderRow("HIGH", targetImpact.equals("HIGH"), targetLikelihood, Colors.BG_RED);
+            renderRow("MED ", targetImpact.equals("MED"), targetLikelihood, Colors.BG_YELLOW);
+            renderRow("LOW ", targetImpact.equals("LOW"), targetLikelihood, Colors.BG_GREEN);
 
             System.out.println(Colors.CYAN + "      └────────────┴────────────┴────────────┘");
             System.out.println("          LOW          MED          HIGH    " + Colors.RESET);
@@ -60,12 +60,16 @@ public class RiskAssessmentEngine {
         }
     }
 
-    private static void renderRow(String label, boolean isMatch, String color) {
+    private static void renderRow(String label, boolean isMatch, String likelihood, String color) {
         System.out.print(" " + label + " │");
-        if (isMatch) {
-            System.out.println(color + Colors.BOLD + "  [ ACTIVE ]  " + Colors.RESET + Colors.CYAN + "│            │            │");
-        } else {
-            System.out.println("            │            │            │");
+        String[] columns = {"LOW", "MED", "HIGH"};
+        for (String column : columns) {
+            if (isMatch && column.equals(likelihood)) {
+                System.out.print(color + Colors.BOLD + "  [ ACTIVE ]  " + Colors.RESET + Colors.CYAN + "│");
+            } else {
+                System.out.print("            │");
+            }
         }
+        System.out.println();
     }
 }

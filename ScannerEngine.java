@@ -1,10 +1,17 @@
 import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
 
 public class ScannerEngine {
+    private static final long PROCESS_TIMEOUT_MINUTES = 10;
 
     public static void runInteractiveProcess(String module, String target, String risk, String... command) {
+        if (command.length == 0) {
+            System.out.println(Colors.RED + "[-] Process execution failed: no command supplied." + Colors.RESET);
+            return;
+        }
         System.out.println(Colors.CYAN + "[*] Launching: " + String.join(" ", command) + Colors.RESET);
         StringBuilder logBuilder = new StringBuilder();
         try {
@@ -13,23 +20,51 @@ public class ScannerEngine {
             Process process = builder.start();
 
             InputStream in = process.getInputStream();
-            byte[] buffer = new byte[1024];
-            int bytesRead;
-            while ((bytesRead = in.read(buffer)) != -1) {
-                String chunk = new String(buffer, 0, bytesRead);
-                System.out.print(chunk);
-                logBuilder.append(chunk);
-            }
+            Thread outputReader = new Thread(() -> readOutput(in, logBuilder), "secureaudrt-output-reader");
+            outputReader.start();
 
-            int exitCode = process.waitFor();
+            boolean finished = process.waitFor(PROCESS_TIMEOUT_MINUTES, TimeUnit.MINUTES);
+            int exitCode;
+            if (!finished) {
+                process.destroy();
+                if (!process.waitFor(5, TimeUnit.SECONDS)) {
+                    process.destroyForcibly();
+                }
+                exitCode = -1;
+                logBuilder.append(System.lineSeparator())
+                        .append("Process timed out after ")
+                        .append(PROCESS_TIMEOUT_MINUTES)
+                        .append(" minutes.");
+            } else {
+                exitCode = process.exitValue();
+            }
+            outputReader.join(5000);
             saveLogToDB(module, target, risk, logBuilder.toString());
             if (exitCode == 0) {
                 System.out.println(Colors.GREEN + "\n[+] Operation Finished Successfully." + Colors.RESET);
+            } else if (exitCode == -1) {
+                System.out.println(Colors.RED + "\n[-] Operation timed out and was terminated." + Colors.RESET);
             } else {
                 System.out.println(Colors.YELLOW + "\n[!] Operation finished with exit code " + exitCode + "." + Colors.RESET);
             }
         } catch (Exception e) {
             System.out.println(Colors.RED + "[-] Process execution failed: " + e.getMessage() + Colors.RESET);
+        }
+    }
+
+    private static void readOutput(InputStream input, StringBuilder logBuilder) {
+        try (InputStream in = input) {
+            byte[] buffer = new byte[1024];
+            int bytesRead;
+            while ((bytesRead = in.read(buffer)) != -1) {
+                String chunk = new String(buffer, 0, bytesRead, StandardCharsets.UTF_8);
+                System.out.print(chunk);
+                logBuilder.append(chunk);
+            }
+        } catch (Exception e) {
+            logBuilder.append(System.lineSeparator())
+                    .append("Output capture failed: ")
+                    .append(e.getMessage());
         }
     }
 
@@ -43,7 +78,8 @@ public class ScannerEngine {
             pstmt.setString(1, module);
             pstmt.setString(2, target);
             pstmt.setString(3, risk);
-            pstmt.setString(4, details.length() > 1000 ? details.substring(0, 1000) : details);
+            String safeDetails = details == null ? "" : details;
+            pstmt.setString(4, safeDetails.length() > 1000 ? safeDetails.substring(0, 1000) : safeDetails);
             pstmt.executeUpdate();
             System.out.println(Colors.GREEN + "[+] Event persistent log entry stored in SQLite DB." + Colors.RESET);
         } catch (Exception e) {
